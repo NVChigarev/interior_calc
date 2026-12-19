@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Уютная смета — калькулятор ремонта</title>
+<style>
+  :root{
+    --bg:#faf6ef; --card:#ffffff; --ink:#3d3a35; --muted:#8f887c;
+    --accent:#7d9a7f; --accent-dark:#5c7a60; --accent-soft:#eef3ec;
+    --line:#eae2d5; --gold:#c9a96a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:16px; line-height:1.55; padding:28px 16px 60px;
+  }
+  .wrap{max-width:940px; margin:0 auto;}
+  header{text-align:center; margin-bottom:30px;}
+  header .fern{font-size:30px;}
+  h1{font-family:Georgia,"Times New Roman",serif; font-weight:500; font-size:32px; letter-spacing:.4px;}
+  .subtitle{color:var(--muted); margin-top:6px; font-size:15px;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:24px; margin-bottom:22px; box-shadow:0 2px 10px rgba(90,80,60,.05);
+  }
+  .step-label{
+    display:flex; align-items:center; gap:10px; margin-bottom:16px;
+    font-family:Georgia,serif; font-size:19px;
+  }
+  .step-num{
+    width:28px; height:28px; border-radius:50%; background:var(--accent-soft);
+    color:var(--accent-dark); display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-family:inherit;
+  }
+  /* styles grid */
+  .styles{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px;}
+  .style-card{
+    border:2px solid var(--line); border-radius:16px; padding:14px 12px; cursor:pointer;
+    background:#fff; text-align:left; transition:.18s; font:inherit; color:inherit;
+  }
+  .style-card:hover{transform:translateY(-2px); box-shadow:0 6px 14px rgba(90,80,60,.10);}
+  .style-card.active{border-color:var(--accent); background:var(--accent-soft);}
+  .swatches{display:flex; gap:4px; margin-bottom:10px;}
+  .swatch{width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.08);}
+  .style-name{font-family:Georgia,serif; font-size:16px;}
+  .style-desc{color:var(--muted); font-size:12.5px; margin-top:3px;}
+  /* controls */
+  .controls{display:flex; flex-wrap:wrap; gap:28px;}
+  .ctrl-group{flex:1 1 260px;}
+  .ctrl-title{font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px;}
+  input[type=range]{width:100%; accent-color:var(--accent); cursor:pointer;}
+  .area-val{font-family:Georgia,serif; font-size:24px; margin-top:4px;}
+  .area-val small{font-size:14px; color:var(--muted);}
+  input[type=number]{
+    width:110px; padding:9px 12px; border:1.5px solid var(--line); border-radius:12px;
+    font:inherit; margin-left:10px; background:#fffdf9;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--accent);}
+  .unit-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed var(--line);}
+  .unit-row:last-child{border-bottom:none;}
+  .counter{display:flex; align-items:center; gap:10px;}
+  .counter button{
+    width:30px; height:30px; border-radius:50%; border:1.5px solid var(--line);
+    background:#fff; cursor:pointer; font-size:16px; color:var(--accent-dark); transition:.15s;
+  }
+  .counter button:hover{background:var(--accent-soft); border-color:var(--accent);}
+  .counter span{min-width:22px; text-align:center; font-weight:600;}
+  .switch{position:relative; width:46px; height:26px; flex:none;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider-round{
+    position:absolute; inset:0; background:#ddd5c8; border-radius:26px; cursor:pointer; transition:.2s;
+  }
+  .slider-round:before{
+    content:""; position:absolute; width:20px; height:20px; border-radius:50%;
+    background:#fff; top:3px; left:3px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .switch input:checked + .slider-round{background:var(--accent);}
+  .switch input:checked + .slider-round:before{transform:translateX(20px);}
+  /* summary */
+  .sum-row{
+    display:grid; grid-template-columns:1fr auto auto auto 20px; gap:8px; align-items:center;
+    width:100%; padding:12px 10px; border:none; border-bottom:1px dashed var(--line);
+    background:transparent; cursor:pointer; font:inherit; color:inherit; text-align:left; border-radius:10px;
+    transition:.15s;
+  }
+  .sum-row:hover{background:var(--accent-soft);}
+  .sum-row .name{font-weight:600; display:flex; align-items:center; gap:8px;}
+  .sum-row .name .hint{font-size:11px; color:var(--muted); font-weight:400;}
+  .col-head{
+    display:grid; grid-template-columns:1fr auto auto auto 20px; gap:8px;
+    font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;
+    padding:0 10px 8px;
+  }
+  .col-head span:nth-child(2),.col-head span:nth-child(3){width:110px; text-align:right;}
+  .col-head span:nth-child(4){width:120px; text-align:right;}
+  .num{font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap;}
+  .num.mat{color:#8a7a55;} .num.work{color:var(--accent-dark);} .num.total{font-weight:700;}
+  .chev{color:var(--muted); transition:.2s; font-size:13px; text-align:center;}
+  .sum-row[aria-expanded="true"] .chev{transform:rotate(90deg); color:var(--accent-dark);}
+  .grand{
+    display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between; align-items:baseline;
+    margin-top:18px; padding-top:18px; border-top:2px solid var(--accent-soft);
+  }
+  .grand .big{font-family:Georgia,serif; font-size:30px; color:var(--accent-dark);}
+  .grand .meta{color:var(--muted); font-size:14px;}
+  .note{color:var(--muted); font-size:12.5px; margin-top:14px;}
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(60,52,40,.45); display:none;
+    align-items:flex-start; justify-content:center; padding:40px 16px; z-index:50; overflow-y:auto;
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:#fffdf9; border-radius:22px; max-width:560px; width:100%;
+    padding:26px 26px 30px; box-shadow:0 20px 60px rgba(0,0,0,.25);
+    animation:pop .2s ease;
+  }
+  @keyframes pop{from{transform:translateY(14px); opacity:0;} to{transform:none; opacity:1;}}
+  .modal h3{font-family:Georgia,serif; font-size:22px; display:flex; align-items:center; gap:10px;}
+  .close-x{
+    position:absolute; top:14px; right:16px; border:none; background:none; cursor:pointer;
+    font-size:22px; color:var(--muted); line-height:1;
+  }
+  .modal-head{position:relative; margin-bottom:6px;}
+  .modal .sub{color:var(--muted); font-size:13.5px; margin-bottom:16px;}
+  .calc-line{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    padding:9px 0; border-bottom:1px dashed var(--line); font-size:15px;
+  }
+  .calc-line b{font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .calc-line .formula{color:var(--muted); font-size:13.5px;}
+  .calc-line.grandline{border-bottom:none; border-top:2px solid var(--accent-soft); margin-top:6px; font-weight:700;}
+  .calc-line.grandline b{color:var(--accent-dark); font-size:19px;}
+  .inc-title{
+    font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; margin:16px 0 6px;
+  }
+  ul.inc{list-style:none;}
+  ul.inc li{padding:4px 0 4px 22px; position:relative; font-size:14.5px;}
+  ul.inc li:before{content:"·"; position:absolute; left:8px; color:var(--accent); font-weight:700;}
+  .pill{
+    display:inline-block; background:var(--accent-soft); color:var(--accent-dark);
+    border-radius:20px; padding:2px 10px; font-size:12px; margin-bottom:12px;
+  }
+  footer{text-align:center; color:var(--muted); font-size:12.5px; margin-top:10px;}
+  @media(max-width:600px){
+    .sum-row{grid-template-columns:1fr auto 20px;}
+    .col-head{display:none;}
+    .sum-row .num.mat,.sum-row .num.work{display:none;}
+    h1{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="fern">&#127807;</div>
+    <h1>Уютная смета</h1>
+    <div class="subtitle">спокойный расчёт ремонта: выберите стиль — остальное посчитаем сами</div>
+  </header>
+
+  <section class="card">
+    <div class="step-label"><span class="step-num">1</span> Стиль интерьера</div>
+    <div class="styles" id="styles"></div>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="step-num">2</span> Площадь квартиры</div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="ctrl-title">Ползунок</div>
+        <input type="range" id="areaRange" min="15" max="200" value="50" step="1">
+        <div class="area-val"><span id="areaBig">50</span> <small>м²</small></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-title">Или введите вручную</div>
+        <input type="number" id="areaNum" min="10" max="500" value="50"> <span class="hint" style="color:var(--muted);font-size:13px;">м²</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="step-num">3</span> Штучные позиции</div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <div class="unit-row"><span>Межкомнатные двери</span>
+          <div class="counter"><button data-cnt="doors" data-d="-1">&minus;</button><span id="cntDoors">3</span><button data-cnt="doors" data-d="1">+</button></div>
+        </div>
+        <div class="unit-row"><span>Санузлы «под ключ»</span>
+          <div class="counter"><button data-cnt="baths" data-d="-1">&minus;</button><span id="cntBaths">1</span><button data-cnt="baths" data-d="1">+</button></div>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="unit-row"><span>Входная дверь</span>
+          <label class="switch"><input type="checkbox" id="swEntrance" checked><span class="slider-round"></span></label>
+        </div>
+        <div class="unit-row"><span>Кухня</span>
+          <label class="switch"><input type="checkbox" id="swKitchen" checked><span class="slider-round"></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="step-num">&#10003;</span> Ваша смета <span style="font-size:12px;color:var(--muted);font-family:inherit;">(нажмите на любую позицию — покажу расчёт)</span></div>
+    <div class="col-head"><span>Категория</span><span>Материалы</span><span>Работы</span><span>Итого</span><span></span></div>
+    <div id="summary"></div>
+    <div class="grand">
+      <div>
+        <div class="meta">Общий бюджет</div>
+        <div class="big" id="grandTotal">—</div>
+      </div>
+      <div class="meta" id="grandMeta"></div>
+    </div>
+    <div class="note">Расчёт укрупнённый, по средним рыночным ставкам 2026 года. Перед договором сверьте цифры с прайсами подрядчиков.</div>
+  </section>
+
+  <footer>Уютная смета · расчёт носит информационный характер</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <button class="close-x" id="closeBtn" aria-label="Закрыть">&times;</button>
+      <h3 id="mTitle"></h3>
+      <div class="sub" id="mSub"></div>
+    </div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STYLES = [
+  {key:'econ',   name:'Эконом',        desc:'Просто, аккуратно, бюджетно',
+   sw:['#d9cfc0','#b9ac97','#efe9df']},
+  {key:'scandi', name:'Скандинавский', desc:'Светлое дерево, белый, текстиль',
+   sw:['#f4efe8','#a8bfa4','#d8cbb8']},
+  {key:'loft',   name:'Лофт',          desc:'Кирпич, бетон, открытые коммуникации',
+   sw:['#5b5751','#a33d2f','#c7beb1']},
+  {key:'mini',   name:'Минимализм',    desc:'Ничего лишнего, скрытые системы',
+   sw:['#f5f4f1','#c9c6c0','#8c8a85']},
+  {key:'classic',name:'Классика',      desc:'Лепнина, паркет, благородные тона',
+   sw:['#e8dcc8','#a58e63','#5f5242']}
+];
+
+/* ставки за м²: [материалы, работы] */
+const CATS = {
+  floors:{name:'Полы', icon:'&#9638;',
+    rates:{econ:[900,700], scandi:[2200,1100], loft:[2600,1400], mini:[2800,1200], classic:[3500,1600]},
+    cover:{econ:'ламинат / линолеум', scandi:'инженерная доска, светлый дуб',
+           loft:'микроцемент / состаренный паркет', mini:'кварцвинил или наливной пол',
+           classic:'паркет, художественная укладка'},
+    mat:['Стяжка и выравнивание основания','Подложка','Напольное покрытие (по выбранному стилю)','Плинтус и пороги'],
+    work:['Подготовка и грунтовка основания','Укладка покрытия','Монтаж плинтуса']},
+  walls:{name:'Стены', icon:'&#9641;',
+    rates:{econ:[800,600], scandi:[1300,700], loft:[1800,1600], mini:[1600,800], classic:[2400,1100]},
+    cover:{econ:'обои под покраску', scandi:'краска + акцентная стена',
+           loft:'кирпичная кладка / штукатурка', mini:'ровная покраска, скрытые полки',
+           classic:'обои с рисунком, молдинги'},
+    mat:['Штукатурка и шпаклёвка','Грунтовка','Финишное покрытие: краска или обои (по стилю)'],
+    work:['Выравнивание стен','Шпаклевание и шлифовка','Покраска / оклейка обоями']},
+  ceil:{name:'Потолок', icon:'&#8962;',
+    rates:{econ:[350,300], scandi:[700,450], loft:[450,900], mini:[1200,700], classic:[1500,900]},
+    cover:{econ:'побелка / простая покраска', scandi:'белая покраска, деревянные балки',
+           loft:'открытые коммуникации, окраска перекрытий', mini:'скрытые карнизы, световая линия',
+           classic:'лепнина, багеты, плафоны'},
+    mat:['Шпаклёвка и грунт','Краска','Декор: балки, лепнина или багеты (по стилю)'],
+    work:['Подготовка поверхности','Окраска','Монтаж декоративных элементов']},
+  electric:{name:'Электрика', icon:'&#9889;',
+    rates:{econ:[500,700], scandi:[900,1200], loft:[1100,1500], mini:[1000,1300], classic:[1300,1800]},
+    cover:{econ:'базовые точки и свет', scandi:'простые светильники, тёплый свет',
+           loft:'трековые системы, ретро-проводка', mini:'встроенный свет, умные сценарии',
+           classic:'люстры, бра, сложная группа света'},
+    mat:['Кабель, подрозетники, гофра','Розетки и выключатели','Автоматы и щиток','Светильники'],
+    work:['Штробление стен','Прокладка кабеля','Сборка щитка','Установка розеток, выключателей и света']},
+  plumbing:{name:'Сантехника (разводка)', icon:'&#128167;',
+    rates:{econ:[400,800], scandi:[1200,1400], loft:[1400,1500], mini:[1300,1400], classic:[1600,1900]},
+    cover:{econ:'стандартные точки воды', scandi:'скрытая разводка, качественные смесители',
+           loft:'открытая разводка в стиле лофт', mini:'скрытая разводка, инсталляции',
+           classic:'медные/латунные подводки, смесители под бронзу'},
+    mat:['Трубы и фитинги','Смесители','Запорная арматура, фильтры'],
+    work:['Разводка воды и канализации','Опрессовка системы','Установка точек воды']}
+};
+
+/* штучные позиции: [материалы, работы] за единицу */
+const UNITS = {
+  doors:{name:'Межкомнатные двери', icon:'&#128682;', unit:'шт.',
+    prices:{econ:[9000,6000], scandi:[22000,9000], loft:[26000,10000], mini:[28000,10000], classic:[38000,13000]},
+    mat:['Полотно, короб, наличники','Фурнитура: петли, замок, ручка'],
+    work:['Демонтаж старой двери','Установка короба и полотна','Наличники и доборы']},
+  entrance:{name:'Входная дверь', icon:'&#127969;', unit:'шт.', toggle:true,
+    prices:{econ:[25000,8000], scandi:[45000,12000], loft:[50000,13000], mini:[52000,13000], classic:[70000,15000]},
+    mat:['Металлическая дверь с утеплением','Замки и ручки повышенной надёжности'],
+    work:['Демонтаж старой двери','Установка по уровню','Отделка откосов']},
+  kitchen:{name:'Кухня', icon:'&#127859;', unit:'комплект', toggle:true,
+    prices:{econ:[120000,60000], scandi:[280000,90000], loft:[320000,100000], mini:[350000,100000], classic:[520000,130000]},
+    mat:['Корпус и фасады','Столешница и фартук','Фурнитура, мойка, смеситель'],
+    work:['Сборка и монтаж шкафов','Установка столешницы','Подключение мойки и техники']},
+  baths:{name:'Санузел «под ключ»', icon:'&#128701;', unit:'санузел',
+    prices:{econ:[45000,35000], scandi:[90000,50000], loft:[100000,55000], mini:[100000,55000], classic:[140000,70000]},
+    mat:['Керамическая плитка','Сантехника: унитаз, раковина, ванна или душ','Гидроизоляция и влагостойкие смеси'],
+    work:['Гидроизоляция и укладка плитки','Монтаж сантехники','Подключение и проверка на протечки']}
+};
+
+const state = {style:'scandi', area:50, doors:3, baths:1, entrance:true, kitchen:true};
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const rub = n => fmt(n) + ' \u20BD';
+
+/* ---------- рендер стилей ---------- */
+const stylesEl = document.getElementById('styles');
+STYLES.forEach(s=>{
+  const b = document.createElement('button');
+  b.className = 'style-card' + (s.key===state.style?' active':'');
+  b.innerHTML = `<div class="swatches">${s.sw.map(c=>`<div class="swatch" style="background:${c}"></div>`).join('')}</div>
+    <div class="style-name">${s.name}</div><div class="style-desc">${s.desc}</div>`;
+  b.onclick = ()=>{ state.style = s.key;
+    document.querySelectorAll('.style-card').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); render(); };
+  stylesEl.appendChild(b);
+});
+
+/* ---------- управление площадью ---------- */
+const range = document.getElementById('areaRange'), num = document.getElementById('areaNum');
+function setArea(v){ v = Math.max(10, Math.min(500, Math.round(v)||0));
+  state.area = v; range.value = Math.min(200, Math.max(15, v)); num.value = v;
+  document.getElementById('areaBig').textContent = v; render(); }
+range.oninput = ()=> setArea(+range.value);
+num.onchange  = ()=> setArea(+num.value);
+
+/* ---------- счётчики и тумблеры ---------- */
+document.querySelectorAll('.counter button').forEach(btn=>{
+  btn.onclick = ()=>{
+    const k = btn.dataset.cnt, d = +btn.dataset.d;
+    const max = k==='doors'?20:5;
+    state[k] = Math.max(0, Math.min(max, state[k]+d));
+    document.getElementById(k==='doors'?'cntDoors':'cntBaths').textContent = state[k];
+    render();
+  };
+});
+document.getElementById('swEntrance').onchange = e=>{ state.entrance = e.target.checked; render(); };
+document.getElementById('swKitchen').onchange  = e=>{ state.kitchen  = e.target.checked; render(); };
+
+/* ---------- расчёт ---------- */
+function calc(){
+  const rows = [];
+  for(const key in CATS){
+    const c = CATS[key], r = c.rates[state.style], a = state.area;
+    rows.push({type:'cat', key, name:c.name, icon:c.icon, area:a,
+      mat:r[0]*a, work:r[1]*a, total:r[0]*a + r[1]*a, unitMat:r[0], unitWork:r[1]});
+  }
+  const unitOrder = ['doors','entrance','kitchen','baths'];
+  unitOrder.forEach(k=>{
+    const u = UNITS[k];
+    const cnt = u.toggle ? (k==='entrance'?state.entrance:state.kitchen) : state[k];
+    if(!cnt) return;
+    const p = u.prices[state.style];
+    rows.push({type:'unit', key:k, name:u.name, icon:u.icon, cnt, unit:u.unit,
+      mat:p[0]*cnt, work:p[1]*cnt, total:(p[0]+p[1])*cnt, unitMat:p[0], unitWork:p[1]});
+  });
+  return rows;
+}
+
+/* ---------- вывод сметы ---------- */
+function render(){
+  const rows = calc(), sumEl = document.getElementById('summary');
+  sumEl.innerHTML = '';
+  rows.forEach(r=>{
+    const b = document.createElement('button');
+    b.className = 'sum-row'; b.setAttribute('aria-expanded','false');
+    b.innerHTML =
+      `<span class="name"><span style="color:var(--accent);">${r.icon}</span>${r.name}
+         <span class="hint">${r.type==='cat' ? state.area+' м\u00B2' : r.cnt+' '+r.unit}</span></span>
+       <span class="num mat">${rub(r.mat)}</span>
+       <span class="num work">${rub(r.work)}</span>
+       <span class="num total">${rub(r.total)}</span>
+       <span class="chev">&#9656;</span>`;
+    b.onclick = ()=> openDetail(r, b);
+    sumEl.appendChild(b);
+  });
+  const total = rows.reduce((s,r)=>s+r.total,0);
+  const matS  = rows.reduce((s,r)=>s+r.mat,0);
+  const workS = rows.reduce((s,r)=>s+r.work,0);
+  document.getElementById('grandTotal').textContent = rub(total);
+  document.getElementById('grandMeta').innerHTML =
+    `Материалы: ${rub(matS)} · Работы: ${rub(workS)}<br>` +
+    `Стоимость м²: <b>${rub(total/state.area)}</b>`;
+}
+
+/* ---------- модальное окно с подробным расчётом ---------- */
+const overlay = document.getElementById('overlay');
+document.getElementById('closeBtn').onclick = closeDetail;
+overlay.addEventListener('click', e=>{ if(e.target===overlay) closeDetail(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDetail(); });
+function closeDetail(){ overlay.classList.remove('open'); }
+
+function openDetail(r, rowBtn){
+  if(rowBtn) document.querySelectorAll('.sum-row').forEach(x=>x.setAttribute('aria-expanded', x===rowBtn?'true':'false'));
+  const src = r.type==='cat' ? CATS[r.key] : UNITS[r.key];
+  const styleName = STYLES.find(s=>s.key===state.style).name;
+
+  document.getElementById('mTitle').innerHTML = `<span style="color:var(--accent);">${r.icon}</span>${r.name}`;
+  document.getElementById('mSub').innerHTML = r.type==='cat'
+    ? `${styleName} стиль · расчёт по площади <b>${r.area} м²</b> · покрытие: ${src.cover[state.style]}`
+    : `${styleName} стиль · <b>${r.cnt}</b> ${r.unit}`;
+
+  let html = `<span class="pill">${r.type==='cat' ? 'Считается за каждый квадратный метр' : 'Считается за единицу \u00D7 количество'}</span>`;
+
+  if(r.type==='cat'){
+    html += line(`Ставка материалов — ${rub(r.unitMat)} за м²`,
+                 `${fmt(r.unitMat)} \u00D7 ${r.area} м²`, r.mat);
+    html += line(`Ставка работ — ${rub(r.unitWork)} за м²`,
+                 `${fmt(r.unitWork)} \u00D7 ${r.area} м²`, r.work);
+  } else {
+    html += line(`Цена материалов за ${r.unit}`, `${fmt(r.unitMat)} \u00D7 ${r.cnt} ${r.unit}`, r.mat);
+    html += line(`Цена работ за ${r.unit}`, `${fmt(r.unitWork)} \u00D7 ${r.cnt} ${r.unit}`, r.work);
+  }
+  html += `<div class="calc-line grandline"><span>Итого по позиции</span><b>${rub(r.total)}</b></div>`;
+
+  html += `<div class="inc-title">Что входит в материалы</div><ul class="inc">${src.mat.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  html += `<div class="inc-title">Что входит в работы</div><ul class="inc">${src.work.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+
+  document.getElementById('mBody').innerHTML = html;
+  overlay.classList.add('open');
+}
+
+function line(title, formula, amount){
+  return `<div class="calc-line"><span>${title}<div class="formula">${formula} = ${rub(amount)}</div></span><b>${rub(amount)}</b></div>`;
+}
+
+render();
+</script>
+</body>
+</html>
